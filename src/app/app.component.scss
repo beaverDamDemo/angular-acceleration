@@ -1,0 +1,75 @@
+.site-header {
+  background: #172539;
+  color: #fff;
+}
+
+.header-inner {
+  max-width: 1280px;
+  min-height: 68px;
+  margin: auto;
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #ed6d32;
+  color: #172539;
+  font-size: 19px;
+  font-weight: 900;
+}
+
+.brand-name {
+  font-weight: 700;
+  letter-spacing: .01em;
+}
+
+.brand-tag {
+  margin-left: auto;
+  color: #bdc8d4;
+  font-size: 12px;
+  letter-spacing: .04em;
+}
+
+.main {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 48px 32px 64px;
+}
+
+.intro {
+  margin-bottom: 30px;
+}
+
+.eyebrow {
+  margin: 0 0 10px;
+  color: #bd4d1f;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .12em;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(32px, 4vw, 46px);
+  line-height: 1.1;
+  letter-spacing: -.04em;
+}
+
+.intro > p:last-child {
+  margin: 12px 0 0;
+  color: #526174;
+  line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+  .header-inner { padding: 0 20px; }
+  .brand-tag { display: none; }
+  .main { padding: 32px 16px 48px; }
+}

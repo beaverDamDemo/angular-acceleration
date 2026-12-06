@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -24,6 +24,7 @@ import { AccelerationFunctionsService } from '../../shared/services/acceleration
     ChartModule,
   ],
   templateUrl: './form-main.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './form-main.component.scss',
 })
 export class FormMainComponent implements OnInit {

@@ -1,134 +1,105 @@
-<section class="our-form">
-  <h6>Select engine</h6>
-  <div>
-    <!-- Engine selection buttons -->
-    @for (engine of engines; track engine; let idx = $index) {
-      <button
-        mat-stroked-button
-        class="btn-wide"
-        [ngClass]="{ active: selectedEngineIndex === idx }"
-        (click)="onEngineClick($event, idx)"
-        >
-        {{ engine.label }}
-      </button>
-    }
-  </div>
-
-  <!-- Gear controls (not inside engine selection) -->
-  @for (ratio of gearRatios; track ratio; let i = $index) {
-    <div class="form-group">
-      <label [for]="'customRange_' + i">{{ i + 1 }} gear</label>
-      <div
-        class="arrow arrow-left"
-        [ngClass]="{ disabled: gearLeftDisabled[i] }"
-        (click)="onArrowClick(i, 'left')"
-      ></div>
-      <input
-        (input)="onGearChange(i, $event)"
-        type="range"
-        class="custom-range"
-        min="0.08"
-        max="4"
-        step="0.02"
-        [id]="'customRange_' + i"
-        [(ngModel)]="gearRatios[i]"
-        [disabled]="isDisabled"
-        />
-        <div
-          class="arrow arrow-right"
-          [ngClass]="{ disabled: gearRightDisabled[i] }"
-          (click)="onArrowClick(i, 'right')"
-        ></div>
-        <!-- All legacy gear 5 and final drive blocks removed. Only array-based ngFor gear controls remain. -->
-      </div>
-    }
-
-    @if (selectedTestMode == 'fixedMultipleGears') {
-      <div class="form-group m-1">
-        <h5>Select gearing options for fixed gearing</h5>
-        <h5>Gear ratios</h5>
-        <div style="border: 3px solid orange; background: yellow; color: black">
-          currently it shifts at hardcoded rpm, so very close gear ratios will not
-          work that well
-        </div>
-        <div class="preset-container d-inline-flex flex-row flex-wrap">
-          @for (gearingPreset of gearingPresets; track $index) {
-            <button
-              mat-flat-button
-              (click)="onGearingPresetClick($index)"
-              [ngClass]="{ active: selectedGearingPresetIndex === $index }"
-              >
-              {{ gearingPreset.name }}
-            </button>
-          }
+<div class="workspace">
+  <div class="setup">
+    <section class="panel" aria-labelledby="engine-heading">
+      <div class="section-heading">
+        <span class="step">01</span>
+        <div>
+          <h2 id="engine-heading">Select an engine</h2>
+          <p>Choose a powertrain for your simulation.</p>
         </div>
       </div>
-    }
+      <div class="engine-grid">
+        @for (engine of engines; track engine; let idx = $index) {
+          <button type="button" class="choice" [class.active]="selectedEngineIndex === idx"
+            [attr.aria-pressed]="selectedEngineIndex === idx" (click)="onEngineClick($event, idx)">
+            <span>{{ engine.label }}</span>
+            <span class="choice-indicator" aria-hidden="true"></span>
+          </button>
+        }
+      </div>
+    </section>
 
-    @if (selectedTestMode == 'allPossibleGears') {
-      <div class="form-group m-1">
-        <div class="row">
-          <label class="col col-sm-6" for="">Final drive</label>
-          <input
-            [(ngModel)]="finalDrive"
-            type="number"
-            step="0.005"
-            class="form-control form-control-sm col col-sm-6"
-            />
+    <section class="panel" aria-labelledby="gearing-heading">
+      <div class="section-heading">
+        <span class="step">02</span>
+        <div>
+          <h2 id="gearing-heading">Adjust gear ratios</h2>
+          <p>Use the sliders or fine-tune in increments of 0.02.</p>
+        </div>
+      </div>
+      <div class="gear-list">
+        @for (ratio of gearRatios; track $index; let i = $index) {
+          <div class="gear-row">
+            <label [for]="'customRange_' + i">Gear {{ i + 1 }}</label>
+            <div class="gear-control">
+              <button type="button" class="adjust" [attr.aria-label]="'Decrease gear ' + (i + 1) + ' ratio'"
+                [disabled]="isDisabled || gearLeftDisabled[i] || ratio <= 0.08" (click)="onArrowClick(i, 'left')">&minus;</button>
+              <input (input)="onGearChange(i, $event)" type="range" min="0.08" max="4" step="0.02"
+                [id]="'customRange_' + i" [(ngModel)]="gearRatios[i]" [disabled]="isDisabled" />
+              <button type="button" class="adjust" [attr.aria-label]="'Increase gear ' + (i + 1) + ' ratio'"
+                [disabled]="isDisabled || gearRightDisabled[i] || ratio >= 4" (click)="onArrowClick(i, 'right')">+</button>
+            </div>
+            <output [attr.for]="'customRange_' + i">{{ ratio | number:'1.2-3' }}</output>
+          </div>
+        }
+      </div>
+
+      @if (selectedTestMode == 'fixedMultipleGears') {
+        <div class="extra-settings">
+          <h3>Gearing presets</h3>
+          <p class="notice">Shifts currently happen at a fixed RPM, so very close gear ratios may not work well.</p>
+          <div class="preset-list">
+            @for (gearingPreset of gearingPresets; track $index) {
+              <button type="button" class="choice" [class.active]="selectedGearingPresetIndex === $index"
+                [attr.aria-pressed]="selectedGearingPresetIndex === $index"
+                (click)="onGearingPresetClick($index)">{{ gearingPreset.name }}</button>
+            }
           </div>
         </div>
       }
 
-      <div>
-        <mat-card appearance="outlined">
-          <mat-card-header>
-            <h6>Summary</h6>
-          </mat-card-header>
-          <mat-card-content>
-            <div>selectedEngine: {{ selectedEngine?.label }}</div>
-            <div>selectedBodyPreset: {{ selectedBodyPreset?.label }}</div>
-            <div>Selected option: {{ selectedTestMode }}</div>
-            <div>carSettingsWeightKg: {{ carSettingsWeightKg }}</div>
-            <div>carSettingsAeroCx: {{ carSettingsAeroCx }}</div>
-            <div>carSettingsRollingRes: {{ carSettingsRollingRes }}</div>
-            <div>carSettingsMag: {{ carSettingsMaximumAccelerationG }}</div>
-            @if (selectedTestMode != 'allPossibleGears') {
-              <div>
-                initialSpeedKmh: {{ initialSpeedKmh }}
-              </div>
-            }
-            @if (selectedTestMode != 'allPossibleGears') {
-              <div>
-                finalGearMin: {{ finalGearMin }}
-              </div>
-            }
-            @if (selectedTestMode != 'allPossibleGears') {
-              <div>
-                finalGearMax: {{ finalGearMax }}
-              </div>
-            }
-            @if (selectedTestMode != 'allPossibleGears') {
-              <div>
-                splits: {{ splits }}
-              </div>
-            }
-            @if (selectedGearingPreset) {
-              <div>
-                selected gearing: {{ selectedGearingPreset | json }}
-              </div>
-            }
-            <div>finalDrive: {{ finalDrive }}</div>
-          </mat-card-content>
-        </mat-card>
-      </div>
-
-      <button mat-raised-button (click)="onRun()" [disabled]="buttonRunDisabled">
-        Run
-      </button>
-
-      @if (formfixShow) {
-        <div class="form-group m-1">
-          <!-- <formfix *ngIf="formfixShow" [selectedMode]="selectedMode"></formfix> -->
+      @if (selectedTestMode == 'allPossibleGears') {
+        <div class="extra-settings">
+          <label for="final-drive">Final drive</label>
+          <input id="final-drive" [(ngModel)]="finalDrive" type="number" step="0.005" />
         </div>
       }
     </section>
+  </div>
+
+  <aside class="summary panel" aria-labelledby="summary-heading">
+    <p class="summary-kicker">YOUR CONFIGURATION</p>
+    <h2 id="summary-heading">Setup summary</h2>
+    <p class="summary-description">A quick look at the current simulation settings.</p>
+    <dl>
+      <div><dt>Engine</dt><dd>{{ selectedEngine?.label }}</dd></div>
+      <div><dt>Vehicle</dt><dd>{{ selectedBodyPreset?.label }}</dd></div>
+      <div><dt>Test mode</dt><dd>
+        @switch (selectedTestMode) {
+          @case ('oneGearRollingStart') { Rolling start }
+          @case ('topspeedRun') { Top speed run }
+          @case ('fixedMultipleGears') { Fixed multiple gears }
+          @case ('allPossibleGears') { All possible gears }
+          @default { {{ selectedTestMode }} }
+        }
+      </dd></div>
+      <div><dt>Weight</dt><dd>{{ carSettingsWeightKg }} kg</dd></div>
+      <div><dt>Aerodynamic coefficient</dt><dd>{{ carSettingsAeroCx }}</dd></div>
+      <div><dt>Rolling resistance</dt><dd>{{ carSettingsRollingRes }}</dd></div>
+      <div><dt>Max acceleration</dt><dd>{{ carSettingsMaximumAccelerationG }} g</dd></div>
+      @if (selectedTestMode != 'allPossibleGears') {
+        <div><dt>Initial speed</dt><dd>{{ initialSpeedKmh }} km/h</dd></div>
+        <div><dt>Final gear minimum</dt><dd>{{ finalGearMin }}</dd></div>
+        <div><dt>Final gear maximum</dt><dd>{{ finalGearMax }}</dd></div>
+        <div><dt>Splits</dt><dd>{{ splits }}</dd></div>
+      }
+      @if (selectedGearingPreset) {
+        <div><dt>Selected gearing</dt><dd><pre>{{ selectedGearingPreset | json }}</pre></dd></div>
+      }
+      <div><dt>Final drive</dt><dd>{{ finalDrive }}</dd></div>
+    </dl>
+    <button type="button" class="run-button" (click)="onRun()" [disabled]="buttonRunDisabled">
+      Run simulation <span aria-hidden="true">&rarr;</span>
+    </button>
+  </aside>
+</div>

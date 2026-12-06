@@ -1,7 +1,18 @@
-<main class="main">
-  <div class="content">
-    <app-form-main></app-form-main>
-    <app-result-display></app-result-display>
+<header class="site-header">
+  <div class="header-inner">
+    <span class="brand-mark" aria-hidden="true">A</span>
+    <span class="brand-name">Acceleration Lab</span>
+    <span class="brand-tag">Performance calculator</span>
   </div>
+</header>
+
+<main class="main">
+  <div class="intro">
+    <p class="eyebrow">SIMULATION WORKSPACE</p>
+    <h1>Build your setup.</h1>
+    <p>Choose an engine, fine-tune your gearing, and review your settings before running a simulation.</p>
+  </div>
+  <app-form-main></app-form-main>
+  <app-result-display></app-result-display>
 </main>
 <router-outlet />
