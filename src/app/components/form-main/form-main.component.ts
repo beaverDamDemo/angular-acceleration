@@ -43,7 +43,7 @@ export class FormMainComponent implements OnInit {
   finalDrive: number = 3.94;
   engines: any[] = [
     {
-      label: 'Viper "700ps"',
+      label: 'Normal "700 ps"',
       effectiveMaxHp: '-',
       maxRpm: 6000,
       shiftRpm: 5700,
@@ -55,7 +55,7 @@ export class FormMainComponent implements OnInit {
       powerLookupTable: [],
     },
     {
-      label: 'Fat torque "675ps"',
+      label: 'Fat torque "675 ps"',
       effectiveMaxHp: '-',
       maxRpm: 6000,
       shiftRpm: 5450,
@@ -67,7 +67,7 @@ export class FormMainComponent implements OnInit {
       powerLookupTable: [],
     },
     {
-      label: 'Flat torque "747ps"',
+      label: 'Flat torque "747 ps"',
       effectiveMaxHp: '-',
       maxRpm: 6000,
       shiftRpm: 6000,
@@ -76,7 +76,7 @@ export class FormMainComponent implements OnInit {
       powerLookupTable: [],
     },
     {
-      label: 'Peaky torque "737ps"',
+      label: 'Peaky torque "737 ps"',
       effectiveMaxHp: '-',
       maxRpm: 6000,
       shiftRpm: 6000,
@@ -88,7 +88,7 @@ export class FormMainComponent implements OnInit {
       powerLookupTable: [],
     },
     {
-      label: 'Peaky torque "748ps"',
+      label: 'Peaky torque "748 ps"',
       effectiveMaxHp: '-',
       maxRpm: 6000,
       shiftRpm: 6000,
@@ -100,7 +100,7 @@ export class FormMainComponent implements OnInit {
       powerLookupTable: [],
     },
     {
-      label: 'Stock GTS from real-world dyno "450ps"',
+      label: 'Stock Viper GTS "~450 ps"',
       effectiveMaxHp: '-',
       maxRpm: 5750,
       shiftRpm: 5600,
@@ -112,7 +112,7 @@ export class FormMainComponent implements OnInit {
       powerLookupTable: [],
     },
     {
-      label: 'Bmw N47 135kW',
+      label: 'BMW 320d 135 kW',
       effectiveMaxHp: '-',
       maxRpm: 5500,
       shiftRpm: 4400,
@@ -121,7 +121,7 @@ export class FormMainComponent implements OnInit {
       psDataWIP: [],
     },
     {
-      label: 'Porsche GT3 Cup 2009',
+      label: 'Porsche GT3 Cup 2009 "~410 ps"',
       effectiveMaxHp: '-',
       maxRpm: 8250,
       shiftRpm: 8250,
@@ -139,7 +139,7 @@ export class FormMainComponent implements OnInit {
       ],
     },
     {
-      label: 'Aprilia RS125',
+      label: 'Aprilia RS125 "~21 ps"',
       effectiveMaxHp: '-',
       maxRpm: 11250,
       shiftRpm: 10750,
@@ -150,7 +150,7 @@ export class FormMainComponent implements OnInit {
       ],
     },
     {
-      label: 'Aprilia RS125 multiplied x10',
+      label: 'Aprilia RS125 multiplied x10 "~213 ps"',
       effectiveMaxHp: '-',
       maxRpm: 11250,
       shiftRpm: 10750,
