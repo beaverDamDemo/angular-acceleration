@@ -1,37 +1,21 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatRadioModule } from '@angular/material/radio';
-import { MatSelectModule } from '@angular/material/select';
-import { MatCardModule } from '@angular/material/card';
-import { ChartModule } from 'angular-highcharts';
-import { Chart } from 'angular-highcharts';
-import { AccelerationFunctionsService } from '../../shared/services/acceleration-functions.service';
+import { SimulationError, SimulationMode, SimulationResult, SimulationService } from '../../shared/services/simulation.service';
+import { ResultDisplayComponent } from '../result-display/result-display.component';
 @Component({
   selector: 'app-form-main',
   imports: [
     CommonModule,
-    MatSelectModule,
-    MatInputModule,
-    MatFormFieldModule,
-    MatButtonModule,
-    MatRadioModule,
     FormsModule,
-    MatCardModule,
-    ChartModule,
+    ResultDisplayComponent,
   ],
   templateUrl: './form-main.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './form-main.component.scss',
 })
 export class FormMainComponent implements OnInit {
-  // Number of gears (can be adjusted as needed)
-  numGears = 6;
   gearRatios: number[] = [2.66, 1.78, 1.3, 1.0, 0.74, 0.5];
-  computedSpeeds: number[] = [0, 0, 0, 0, 0, 0];
   isDisabled = false;
 
   // For arrow enable/disable logic (optional, can be improved)
@@ -39,15 +23,10 @@ export class FormMainComponent implements OnInit {
   gearRightDisabled: boolean[] = [false, false, false, false, false, false];
 
   // Handlers for range input changes
-  onGearChange(index: number, event: any) {
-    this.gearRatios[index] = parseFloat(event.target.value);
-    this.computedSpeeds[index] = this.calculateComputedSpeed(index);
-  }
-
-  // Example computed speed calculation (replace with real logic)
-  calculateComputedSpeed(index: number): number {
-    // Placeholder: just return ratio * 100 for demo
-    return Math.round(this.gearRatios[index] * 100);
+  onGearChange(index: number, event: Event) {
+    const input = event.target as HTMLInputElement;
+    this.gearRatios[index] = input.valueAsNumber;
+    this.clearResult();
   }
 
   // Arrow click handlers
@@ -58,20 +37,10 @@ export class FormMainComponent implements OnInit {
     } else {
       this.gearRatios[index] = Math.min(4, this.gearRatios[index] + step);
     }
-    this.computedSpeeds[index] = this.calculateComputedSpeed(index);
+    this.clearResult();
   }
-  finalGearMin = 200;
-  finalGearMax = 400;
-  calculate_interval_ms: number = 50;
-  splits = 5;
   initialSpeedKmh = 20;
-  divRpm = 50;
-  myForm_0_isShown = true;
-  formfixShow = false;
   finalDrive: number = 3.94;
-  // gearRatios now handled above
-  tanja: any[] = [];
-  love: any[] = [];
   engines: any[] = [
     {
       label: 'Viper "700ps"',
@@ -282,7 +251,6 @@ export class FormMainComponent implements OnInit {
       finalDrive: 4.0,
     },
   ];
-  transmissionConstant: number = 0.1258;
   selectedEngineIndex: number = 0;
   selectedEngine: any = undefined;
   selectedBodyPresetIndex: number = 0;
@@ -291,80 +259,56 @@ export class FormMainComponent implements OnInit {
   carSettingsAeroCx: number = -999;
   carSettingsRollingRes: number = -999;
   carSettingsMaximumAccelerationG: number = -999;
-  optionsTestMode = [
-    'oneGearRollingStart',
-    'topspeedRun',
-    'fixedMultipleGears',
-    'allPossibleGears',
-  ];
-  selectedTestMode: any = this.optionsTestMode[0];
   selectedGearingPreset: any;
   selectedGearingPresetIndex: number = -999;
-  buttonRunDisabled: boolean = false;
-  powerChart = new Chart({
-    title: {
-      text: 'power curve',
-    },
-    series: [
-      {
-        type: 'area',
-        name: 'power ps',
-        data: [],
-      },
-    ],
-  });
-  torqueChart = new Chart({
-    title: {
-      text: 'torque curve',
-    },
-    series: [
-      {
-        type: 'area',
-        name: 'torque Nm',
-        data: [],
-      },
-    ],
-  });
+  simulationMode: SimulationMode = 'singleRolling';
+  singleGear = 0;
+  simulationResult: SimulationResult | null = null;
+  simulationError = '';
 
-  constructor(
-    private accelerationFunctionsService: AccelerationFunctionsService,
-  ) {}
+  constructor(private simulationService: SimulationService) {}
   ngOnInit(): void {
     this.selectedEngine = this.engines[0];
     this.selectedBodyPreset = this.carPresets[0];
     this.updateCarSettings();
   }
 
-  onEngineClick(e: Event, index: number): void {
+  onEngineClick(index: number): void {
     this.selectedEngine = this.engines[index];
     this.selectedEngineIndex = index;
-    this.fillTorqueLookupTable();
-    // this.powerChart.removeSeries(0);
-    // this.powerChart.addSeries([], false, false);
-    // this.torqueChart.removeSeries(0);
-    // this.torqueChart.addSeries([], false, false);
+    this.clearResult();
+  }
 
-    let i = 0;
-    const split =
-      this.selectedEngine.maxRpm /
-      (this.selectedEngine.powerLookupTable.length - 1);
+  clearResult(): void {
+    this.simulationResult = null;
+    this.simulationError = '';
+  }
 
-    let append = () => {
-      this.powerChart.addPoint([
-        i * split,
-        this.selectedEngine.powerLookupTable[i],
-      ]);
-      this.torqueChart.addPoint([
-        i * split,
-        this.selectedEngine.torqueLookupTable[i],
-      ]);
+  runSimulation(): void {
+    this.clearResult();
+    if (!Number.isFinite(this.finalDrive) || this.finalDrive <= 0 ||
+        (this.simulationMode !== 'sixStanding' &&
+          (!Number.isFinite(this.initialSpeedKmh) || this.initialSpeedKmh <= 0))) {
+      this.simulationError = 'Enter a positive final drive and, for rolling starts, a positive initial speed.';
+      return;
+    }
 
-      if (i <= this.selectedEngine.powerLookupTable.length) {
-        i++;
-        setTimeout(append, 50);
+    try {
+      this.simulationResult = this.simulationService.run(
+        this.selectedEngine, this.simulationMode, this.gearRatios, this.finalDrive,
+        this.singleGear, this.initialSpeedKmh, {
+          weight: this.carSettingsWeightKg,
+          aero: this.carSettingsAeroCx,
+          rollingResistance: this.carSettingsRollingRes,
+          maximumAccG: this.carSettingsMaximumAccelerationG,
+        },
+      );
+    } catch (error) {
+      if (!(error instanceof SimulationError)) {
+        throw error;
       }
-    };
-    append();
+      this.simulationError = error.message;
+    }
   }
   onCarBodyClick(e: Event, index: number): void {
     this.selectedBodyPreset = this.carPresets[index];
@@ -384,339 +328,4 @@ export class FormMainComponent implements OnInit {
     this.carSettingsMaximumAccelerationG = this.selectedBodyPreset.maximumAccG;
   }
 
-  calculatePower(
-    speedMs: number,
-    executionTime: number,
-    _that: { divRpm: number },
-    gearLength: number,
-  ) {
-    var currentRpm = null;
-    var IDs: any = new Object();
-    const clutchSlipStartTimeMs = 1299;
-
-    if (executionTime < clutchSlipStartTimeMs && speedMs < 10) {
-      IDs[0] =
-        this.selectedEngine.powerLookupTable[
-          Math.floor((this.selectedEngine.powerLookupTable.length * 1) / 2)
-        ];
-      IDs[1] = (this.selectedEngine.maxRpm * 2) / 3;
-      return IDs;
-    } else {
-      currentRpm = (speedMs / gearLength) * 3.6 * this.selectedEngine.maxRpm;
-      // console.log(' current rpm: ', Math.round(currentRpm/50)*50, ' power: ', Math.round(_that.powerLookupTable[Math.floor(currentRpm / _that.divRpm)]), ' kW');
-      /* HARDCODED */
-      var res =
-        this.selectedEngine.powerLookupTable[
-          Math.floor(currentRpm / _that.divRpm)
-        ];
-      IDs[0] = res;
-      IDs[1] = Math.round(currentRpm / 50) * 50;
-      if (isNaN(res)) {
-        res = 0;
-        IDs[0] = 0;
-        /* hitting rev limiter */
-      }
-      return IDs;
-    }
-  }
-
-  fillTorqueLookupTable() {
-    const en = this.selectedEngine.torqueData;
-    const difference = this.selectedEngine.maxRpm / (en.length - 1);
-
-    let torStep = [],
-      torqueLookupTable = [],
-      rpmLookupTable = [],
-      tmpPowerLookupTable = [],
-      maxKw = 0,
-      maxKwAtRpm = 0;
-
-    for (let i = 0; i <= en.length; i++) {
-      torStep.push((i * this.selectedEngine.maxRpm) / (en.length - 1));
-    }
-    for (
-      let currentRpm = 0;
-      currentRpm <= this.selectedEngine.maxRpm;
-      currentRpm += this.divRpm
-    ) {
-      let i = 0,
-        exitN = 83;
-      while (currentRpm > torStep[i] && i < exitN) {
-        i++;
-      }
-      let result = ((torStep[i] - currentRpm) / difference) * en[i - 1];
-      result += ((currentRpm - torStep[i - 1]) / difference) * en[i];
-      torqueLookupTable.push(result);
-      let tmp = (result * currentRpm) / 7030;
-      tmpPowerLookupTable.push(tmp);
-      if (tmp > maxKw) {
-        maxKw = tmp;
-        maxKwAtRpm = currentRpm;
-      }
-      rpmLookupTable.push(currentRpm);
-    }
-    this.selectedEngine.torqueLookupTable = torqueLookupTable;
-    this.selectedEngine.powerLookupTable = tmpPowerLookupTable;
-    this.selectedEngine.effectiveMaxHp =
-      '(' + Math.round(maxKw) + 'hp@' + maxKwAtRpm + 'rpm)';
-  }
-
-  onRun(): Promise<string> {
-    return new Promise((resolve) => {
-      this.buttonRunDisabled = true;
-
-      if (this.selectedTestMode === 'oneGearRollingStart') {
-        for (let i = 0; i < this.splits; i++) {
-          const currentGearLength =
-            this.finalGearMin +
-            (i / (this.splits - 1)) * (this.finalGearMax - this.finalGearMin);
-          this.runTestModeOneGearRolling(currentGearLength, false);
-        }
-      }
-      if (this.selectedTestMode === 'topspeedRun') {
-        for (let i = 0; i < this.splits; i++) {
-          const currentGearLength =
-            this.finalGearMin +
-            (i / (this.splits - 1)) * (this.finalGearMax - this.finalGearMin);
-          this.runTestModeOneGearRolling(currentGearLength, true);
-        }
-      }
-      if (this.selectedTestMode === 'fixedMultipleGears') {
-      }
-      if (this.selectedTestMode === 'allPossibleGears') {
-        // const gear_0 = [3.6, 3.2, 2.8, 2.6, 2.4, 2.2];
-        // const gear_1 = [2.8, 2.6, 2.4, 2.2, 2.0, 1.8, 1.7];
-        // const gear_2 = [2.2, 1.9, 1.8, 1.7, 1.6, 1.5, 1.4];
-        // const gear_3 = [1.6, 1.5, 1.4, 1.3, 1.2, 1.1];
-        // const gear_4 = [1.1, 1.0, 0.9, 0.8, 0.72, 0.64, 0.56];
-        // const gear_5 = [0.8, 0.72, 0.65, 0.58, 0.52];
-        // const gear_0 = [4.0, 3.6, 3.2, 2.8, 2.4, 2.0];
-        // const gear_1 = [2.8, 2.6, 2.4, 2.2, 2.0, 1.8, 1.7];
-        // const gear_2 = [2.2, 1.9, 1.8, 1.7, 1.6, 1.5, 1.4];
-        // const gear_3 = [1.6, 1.5, 1.4, 1.3, 1.2, 1.1];
-        // const gear_4 = [1.1, 1.0, 0.9, 0.8, 0.72, 0.64, 0.56];
-        // const gear_5 = [0.8, 0.72, 0.65, 0.58, 0.54, 0.50];
-        // const gear_0 = [3.8, 3.7, 3.6, 3.5, 3.4];
-        // const gear_1 = [2.8, 2.7, 2.6, 2.5, 2.4];
-        // const gear_2 = [1.86, 1.78, 1.7, 1.62, 1.54];
-        // const gear_3 = [1.36, 1.28, 1.2, 1.12, 1.04];
-        // const gear_4 = [0.98, 0.94, 0.9, 0.86, 0.82];
-        // const gear_5 = [0.76, 0.74, 0.72, 0.70, 0.68];
-
-        // rough estimate
-        const gear_0 = [4, 3.3, 2.6, 2.3];
-        const gear_1 = [2.8, 2.5, 2.2, 2.0, 1.7, 1.5, 1.3];
-        const gear_2 = [2.2, 1.8, 1.5, 1.3];
-        const gear_3 = [1.6, 1.4, 1.2, 1.04];
-        const gear_4 = [1.3, 1.1, 0.9, 0.74, 0.68];
-        const gear_5 = [0.8, 0.66, 0.56, 0.52, 0.5, 0.48];
-        // 20.000 runs, 17 sekund za 10 ms, 9 MB
-        // 20.000 runs, 3 sekunde za 50 ms
-
-        let total = 0;
-        let results: any[] = [];
-
-        for (let i = 0; i < gear_0.length; i++) {
-          for (let j = 0; j < gear_1.length; j++) {
-            if (gear_0[i] <= gear_1[j]) continue;
-            for (let k = 0; k < gear_2.length; k++) {
-              if (gear_1[j] <= gear_2[k]) continue;
-              for (let l = 0; l < gear_3.length; l++) {
-                if (gear_2[k] <= gear_3[l]) continue;
-                for (let m = 0; m < gear_4.length; m++) {
-                  if (gear_3[l] <= gear_4[m]) continue;
-                  for (let n = 0; n < gear_5.length; n++) {
-                    if (gear_4[m] <= gear_5[n]) continue;
-
-                    total++;
-                    const tmp = [
-                      gear_0[i],
-                      gear_1[j],
-                      gear_2[k],
-                      gear_3[l],
-                      gear_4[m],
-                      gear_5[n],
-                    ];
-                    const res = this.runWithGearShifting(tmp, 3.94);
-                    results.push(res);
-                  }
-                }
-              }
-            }
-          }
-        }
-        results.sort((a, b) => {
-          if (a.executionTime > b.executionTime) {
-            return 1;
-          } else if (a.executionTime < b.executionTime) {
-            return -1;
-          } else {
-            if (a.speedKmh < b.speedKmh) {
-              return 1;
-            } else if (a.speedKmh > b.speedKmh) {
-              return -1;
-            } else {
-              return a.lastRpm < b.lastRpm ? 1 : -1;
-            }
-          }
-        });
-        console.table(results);
-        console.log('best result: ', results[0]);
-        console.log('total: ', total);
-        this.buttonRunDisabled = false;
-      }
-    });
-  }
-
-  runTestModeOneGearRolling(currentGearLength: number, isTopspeedRun: boolean) {
-    var acceleration, power;
-    var traveledDistance = 0;
-    let maximumDistance = 1609;
-    var executionTime = 0;
-    var speedGain = 1.0;
-    var step_count = 0;
-    var interval = false;
-    var currentRpm;
-    let speedGainThreshold;
-    isTopspeedRun == true
-      ? (speedGainThreshold = 0.0005)
-      : (speedGainThreshold = -1);
-    isTopspeedRun == true ? (maximumDistance = 9999) : 1609;
-    var currentSpeedMs = this.initialSpeedKmh / 3.6;
-    var arrResult = [];
-
-    while (
-      traveledDistance < maximumDistance &&
-      executionTime < 180000 &&
-      speedGain > speedGainThreshold
-    ) {
-      if (
-        maximumDistance - 30 < traveledDistance &&
-        traveledDistance < maximumDistance + 100 &&
-        interval == false
-      ) {
-        interval = true;
-      }
-
-      step_count++;
-      executionTime = executionTime + this.calculate_interval_ms;
-      let cp = this.calculatePower(
-        currentSpeedMs,
-        executionTime,
-        this,
-        currentGearLength,
-      );
-      power = cp[0];
-      currentRpm = cp[1];
-
-      acceleration = this.accelerationFunctionsService.getAccelerationCalc(
-        currentSpeedMs,
-        power,
-        this.carSettingsWeightKg,
-        this.carSettingsAeroCx,
-        this.carSettingsRollingRes,
-        this.carSettingsMaximumAccelerationG,
-      );
-      speedGain = acceleration * this.calculate_interval_ms;
-      currentSpeedMs += speedGain;
-      traveledDistance =
-        traveledDistance +
-        ((currentSpeedMs + speedGain / 2) * this.calculate_interval_ms) / 1000;
-      arrResult.push([
-        Math.round(currentSpeedMs * 3.6),
-        Math.floor(traveledDistance),
-        executionTime / 1000,
-        power,
-        currentRpm,
-      ]);
-    }
-    console.log(
-      'final speed: ',
-      Math.round(currentSpeedMs * 3.6),
-      'km/h distance: ',
-      Math.floor(traveledDistance),
-      'm, exetime: ',
-      executionTime / 1000 + 's',
-    );
-    console.table(arrResult);
-
-    this.buttonRunDisabled = false;
-  }
-
-  runWithGearShifting(gearRatios: any, gearFinal: any) {
-    var acceleration, brakeforce, pushforce, netforce, inertia, power;
-    var distance = 0;
-    var executionTime = 0;
-    var speedGain = 1.0;
-    var interval = false;
-    var currentRpm;
-    let threshold = -1;
-    var currentSpeedMs = 0;
-    var arrResult: never[] = [];
-    let currentGearing: any[] = [];
-    let gearLength: any[] = [];
-    let lastRpm = 0;
-    let currentGearIndex = 0;
-    let step_count = 0;
-
-    for (let i = 0; i < gearRatios.length; i++) {
-      gearLength.push(
-        (this.transmissionConstant * this.selectedEngine.maxRpm) /
-          gearRatios[i] /
-          this.finalDrive,
-      );
-      currentGearing.push(gearRatios[i]);
-    }
-
-    speedGain = this.carSettingsMaximumAccelerationG * 0.9; //wheelspin na začetku pospeševanja, prve 3 desetinke
-
-    // while( distance < 1609 && executionTime < 60000 && speedGain > 0.0005)
-    while (distance < 1609 && executionTime < 180000 && speedGain > threshold) {
-      if (1609 - 30 < distance && distance < 1609 + 100 && interval == false) {
-        //to pazi kako postaviš
-        /* this is for slowing down calculation when it approaches 1600m mark */
-        interval = true;
-      }
-
-      step_count++;
-      executionTime = executionTime + this.calculate_interval_ms;
-
-      let cp = this.calculatePower(
-        currentSpeedMs,
-        executionTime,
-        this,
-        gearLength[currentGearIndex],
-      );
-      power = cp[0];
-      currentRpm = cp[1];
-      lastRpm = currentRpm;
-
-      if (
-        currentRpm > this.selectedEngine.shiftRpm &&
-        currentGearIndex + 1 < gearLength.length
-      )
-        currentGearIndex++;
-
-      acceleration = this.accelerationFunctionsService.getAccelerationCalc(
-        currentSpeedMs,
-        power,
-        this.carSettingsWeightKg,
-        this.carSettingsAeroCx,
-        this.carSettingsRollingRes,
-        this.carSettingsMaximumAccelerationG,
-      );
-      speedGain = acceleration * this.calculate_interval_ms;
-      currentSpeedMs += speedGain;
-      distance =
-        distance +
-        ((currentSpeedMs + speedGain / 2) * this.calculate_interval_ms) / 1000;
-    }
-    return {
-      executionTime: executionTime,
-      speedKmh: Math.round(currentSpeedMs * 3.6),
-      'currentGearIndex + 1:': currentGearIndex + 1,
-      lastRpm: lastRpm,
-      currentGearing: currentGearing,
-    };
-  }
 }

@@ -18,6 +18,14 @@ Run `ng generate component component-name` to generate a new component. You can 
 
 Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
 
+## Simulation
+
+Choose a single-gear rolling start, a six-gear rolling start, or a six-gear standing start. The simulation uses the selected ratios and final drive; six-gear runs shift automatically at the engine's configured shift RPM. Each run targets 1,609 m and stops after 180 seconds if it has not reached that distance. Changing a setting clears the previous result.
+
+The engine curves and run results are estimates from a simplified, unvalidated model. The simulation uses the existing vehicle resistance and acceleration model, a fixed transmission constant, and a simple low-speed clutch-slip approximation; it does not model shift delays or establish real-world performance.
+
+When recorded RPM samples are available, torque is interpolated at those RPMs; outside the recorded range, it is held at the nearest sample. Engines without RPM samples use evenly spaced torque data from zero to maximum RPM. Peak markers describe these estimated curves, and gear-shift markers show the first recorded sample in each new gear.
+
 ## Running unit tests
 
 Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).

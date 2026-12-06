@@ -11,7 +11,7 @@
       <div class="engine-grid">
         @for (engine of engines; track engine; let idx = $index) {
           <button type="button" class="choice" [class.active]="selectedEngineIndex === idx"
-            [attr.aria-pressed]="selectedEngineIndex === idx" (click)="onEngineClick($event, idx)">
+            [attr.aria-pressed]="selectedEngineIndex === idx" (click)="onEngineClick(idx)">
             <span>{{ engine.label }}</span>
             <span class="choice-indicator" aria-hidden="true"></span>
           </button>
@@ -24,7 +24,7 @@
         <span class="step">02</span>
         <div>
           <h2 id="gearing-heading">Adjust gear ratios</h2>
-          <p>Use the sliders or fine-tune in increments of 0.02.</p>
+          <p>Use the sliders or fine-tune in increments of 0.02. Single-gear runs use only the selected gear.</p>
         </div>
       </div>
       <div class="gear-list">
@@ -44,26 +44,49 @@
         }
       </div>
 
-      @if (selectedTestMode == 'fixedMultipleGears') {
-        <div class="extra-settings">
-          <h3>Gearing presets</h3>
-          <p class="notice">Shifts currently happen at a fixed RPM, so very close gear ratios may not work well.</p>
-          <div class="preset-list">
-            @for (gearingPreset of gearingPresets; track $index) {
-              <button type="button" class="choice" [class.active]="selectedGearingPresetIndex === $index"
-                [attr.aria-pressed]="selectedGearingPresetIndex === $index"
-                (click)="onGearingPresetClick($index)">{{ gearingPreset.name }}</button>
-            }
-          </div>
-        </div>
-      }
+    </section>
 
-      @if (selectedTestMode == 'allPossibleGears') {
-        <div class="extra-settings">
-          <label for="final-drive">Final drive</label>
-          <input id="final-drive" [(ngModel)]="finalDrive" type="number" step="0.005" />
+    <section class="panel" aria-labelledby="simulation-heading">
+      <div class="section-heading">
+        <span class="step">03</span>
+        <div>
+          <h2 id="simulation-heading">Simulation settings</h2>
+          <p>
+            Run to 1,609 m.
+            @if (simulationMode !== 'singleRolling') {
+              Shifts happen automatically at the engine's shift RPM.
+            } @else {
+              The selected gear is used throughout the run.
+            }
+          </p>
         </div>
-      }
+      </div>
+      <div class="settings-grid">
+        <label>Simulation mode
+          <select [(ngModel)]="simulationMode" (ngModelChange)="clearResult()">
+            <option value="singleRolling">Rolling start · single gear</option>
+            <option value="sixRolling">Rolling start · six gears</option>
+            <option value="sixStanding">Standing start · six gears</option>
+          </select>
+        </label>
+        @if (simulationMode === 'singleRolling') {
+          <label>Selected gear
+            <select [(ngModel)]="singleGear" (ngModelChange)="clearResult()">
+              @for (ratio of gearRatios; track $index) {
+                <option [ngValue]="$index">Gear {{ $index + 1 }} ({{ ratio | number:'1.2-3' }})</option>
+              }
+            </select>
+          </label>
+        }
+        @if (simulationMode !== 'sixStanding') {
+          <label>Initial speed (km/h)
+            <input [(ngModel)]="initialSpeedKmh" (ngModelChange)="clearResult()" type="number" min="0.1" step="1" />
+          </label>
+        }
+        <label>Final drive
+          <input [(ngModel)]="finalDrive" (ngModelChange)="clearResult()" type="number" min="0.001" step="0.005" />
+        </label>
+      </div>
     </section>
   </div>
 
@@ -75,31 +98,32 @@
       <div><dt>Engine</dt><dd>{{ selectedEngine?.label }}</dd></div>
       <div><dt>Vehicle</dt><dd>{{ selectedBodyPreset?.label }}</dd></div>
       <div><dt>Test mode</dt><dd>
-        @switch (selectedTestMode) {
-          @case ('oneGearRollingStart') { Rolling start }
-          @case ('topspeedRun') { Top speed run }
-          @case ('fixedMultipleGears') { Fixed multiple gears }
-          @case ('allPossibleGears') { All possible gears }
-          @default { {{ selectedTestMode }} }
+        @switch (simulationMode) {
+          @case ('singleRolling') { Rolling · single gear }
+          @case ('sixRolling') { Rolling · six gears }
+          @case ('sixStanding') { Standing · six gears }
         }
       </dd></div>
       <div><dt>Weight</dt><dd>{{ carSettingsWeightKg }} kg</dd></div>
       <div><dt>Aerodynamic coefficient</dt><dd>{{ carSettingsAeroCx }}</dd></div>
       <div><dt>Rolling resistance</dt><dd>{{ carSettingsRollingRes }}</dd></div>
       <div><dt>Max acceleration</dt><dd>{{ carSettingsMaximumAccelerationG }} g</dd></div>
-      @if (selectedTestMode != 'allPossibleGears') {
+      @if (simulationMode !== 'sixStanding') {
         <div><dt>Initial speed</dt><dd>{{ initialSpeedKmh }} km/h</dd></div>
-        <div><dt>Final gear minimum</dt><dd>{{ finalGearMin }}</dd></div>
-        <div><dt>Final gear maximum</dt><dd>{{ finalGearMax }}</dd></div>
-        <div><dt>Splits</dt><dd>{{ splits }}</dd></div>
-      }
-      @if (selectedGearingPreset) {
-        <div><dt>Selected gearing</dt><dd><pre>{{ selectedGearingPreset | json }}</pre></dd></div>
       }
       <div><dt>Final drive</dt><dd>{{ finalDrive }}</dd></div>
+      <div><dt>Distance</dt><dd>1,609 m</dd></div>
     </dl>
-    <button type="button" class="run-button" (click)="onRun()" [disabled]="buttonRunDisabled">
+    @if (simulationError) {
+      <p class="error" role="alert">{{ simulationError }}</p>
+    }
+    <button type="button" class="run-button" (click)="runSimulation()">
       Run simulation <span aria-hidden="true">&rarr;</span>
     </button>
+    @if (simulationResult) {
+      <a class="results-link" href="#results-heading">View simulation results <span aria-hidden="true">&darr;</span></a>
+    }
   </aside>
 </div>
+
+<app-result-display [engine]="selectedEngine" [result]="simulationResult"></app-result-display>

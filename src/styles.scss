@@ -18,11 +18,11 @@ body {
   background: #f2f4f6;
 }
 
-button, input {
+button, input, select {
   font: inherit;
 }
 
-button:focus-visible, input:focus-visible {
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible, summary:focus-visible {
   outline: 3px solid #e66c32;
   outline-offset: 3px;
 }

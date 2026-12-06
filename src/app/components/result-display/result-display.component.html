@@ -1,1 +1,86 @@
-<p>Simulation output is currently written to the browser console.</p>
+<section class="results simulation-results" aria-labelledby="results-heading">
+  <div class="section-header">
+    <div>
+      <p class="eyebrow">YOUR RUN</p>
+      <h2 id="results-heading" tabindex="-1">Simulation results</h2>
+      <p>These are estimates from a simplified, unvalidated model—not measured vehicle performance.</p>
+    </div>
+  </div>
+  @if (result; as run) {
+    @let final = run.points[run.points.length - 1];
+    @if (run.completed) {
+      <p class="status" role="status">Target distance reached</p>
+    } @else if (run.stopReason === 'stopped') {
+      <p class="status warning" role="status">The vehicle stopped before reaching 1,609 m.</p>
+    } @else {
+      <p class="status warning" role="status">The simulation ended at the 180-second limit before reaching 1,609 m.</p>
+    }
+    <dl class="metrics">
+      <div><dt>Elapsed time</dt><dd>{{ final.time | number:'1.2-2' }} <span>s</span></dd></div>
+      <div><dt>Distance</dt><dd>{{ final.distance | number:'1.1-1' }} <span>m</span></dd></div>
+      <div><dt>Final speed</dt><dd>{{ final.speed | number:'1.1-1' }} <span>km/h</span></dd></div>
+      <div><dt>Final gear</dt><dd>{{ final.gear }}</dd></div>
+    </dl>
+    @if (speedChart) { <div class="chart chart-panel" [chart]="speedChart"></div> }
+    @if (shiftCount) {
+      <p>Blue markers show shifts to the indicated gear.</p>
+    }
+    <div class="table-heading">
+      <h3>Run data</h3>
+      <p>One-second intervals, gear shifts, and the end of the run.</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">Time (s)</th><th scope="col">Distance (m)</th><th scope="col">Speed (km/h)</th><th scope="col">Engine speed (rpm)</th><th scope="col">Gear</th></tr></thead>
+        <tbody>
+          @for (row of resultRows; track row.time) {
+            <tr><td>{{ row.time | number:'1.2-2' }}</td><td>{{ row.distance | number:'1.1-1' }}</td><td>{{ row.speed | number:'1.1-1' }}</td><td>{{ row.rpm | number:'1.0-0' }}</td><td>{{ row.gear }}</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <div class="empty-state">
+      <span class="empty-mark" aria-hidden="true">&rarr;</span>
+      <div><h3>Ready when you are</h3><p>Choose your settings and run the simulation to see speed and distance results here.</p></div>
+    </div>
+  }
+</section>
+
+@if (engine) {
+  <section class="results" aria-labelledby="engine-curves-heading">
+    <div class="section-header">
+      <div>
+        <p class="eyebrow">ENGINE PROFILE</p>
+        <h2 id="engine-curves-heading">Engine curves</h2>
+        <p>Estimated power and torque for {{ engine.label }}.</p>
+        @if (engine.rpmDataWIP?.length) {
+          <p>Recorded RPM samples are used. Below {{ engine.rpmDataWIP?.[0] | number:'1.0-0' }} rpm, torque is held at the first recorded value.</p>
+        }
+      </div>
+    </div>
+    @if (peakPower && peakTorque) {
+      <dl class="metrics">
+        <div><dt>Peak power</dt><dd>{{ peakPower.power | number:'1.1-1' }} <span>PS at {{ peakPower.rpm | number:'1.0-0' }} rpm</span></dd></div>
+        <div><dt>Peak torque</dt><dd>{{ peakTorque.torque | number:'1.1-1' }} <span>Nm at {{ peakTorque.rpm | number:'1.0-0' }} rpm</span></dd></div>
+      </dl>
+    }
+    <div class="chart-grid">
+      @if (powerChart) { <div class="chart chart-panel" [chart]="powerChart"></div> }
+      @if (torqueChart) { <div class="chart chart-panel" [chart]="torqueChart"></div> }
+    </div>
+    <details>
+      <summary>Show engine curve data</summary>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Engine speed (rpm)</th><th scope="col">Power (PS)</th><th scope="col">Torque (Nm)</th></tr></thead>
+          <tbody>
+            @for (row of engineRows; track row.rpm) {
+              <tr><td>{{ row.rpm | number:'1.0-0' }}</td><td>{{ row.power | number:'1.1-1' }}</td><td>{{ row.torque | number:'1.1-1' }}</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+}

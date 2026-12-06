@@ -48,4 +48,25 @@ describe('FormMainComponent', () => {
     const increase = element.querySelector<HTMLButtonElement>('[aria-label="Increase gear 1 ratio"]')!;
     expect(increase.disabled).toBeTrue();
   });
+
+  it('runs immediately and clears stale results when settings change', () => {
+    component.runSimulation();
+    fixture.detectChanges();
+    expect(component.simulationResult).not.toBeNull();
+    expect(component.simulationResult?.points.every(point => Number.isFinite(point.speed))).toBeTrue();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector<HTMLAnchorElement>('.results-link')?.getAttribute('href')).toBe('#results-heading');
+
+    component.onArrowClick(0, 'right');
+    fixture.detectChanges();
+    expect(component.simulationResult).toBeNull();
+    expect(element.querySelector('.results-link')).toBeNull();
+  });
+
+  it('reports invalid simulation inputs instead of running', () => {
+    component.finalDrive = 0;
+    component.runSimulation();
+    expect(component.simulationResult).toBeNull();
+    expect(component.simulationError).toContain('positive final drive');
+  });
 });

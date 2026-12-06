@@ -1,2 +1,41 @@
 :host { display: block; }
-p { margin: 20px 0 0; color: #667487; font-size: 12px; line-height: 1.5; }
+.results {
+  margin-top: 24px;
+  padding: 28px;
+  border: 1px solid #e2e7ec;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(23, 37, 57, .04);
+}
+h2 { margin: 0; font-size: 22px; color: #172539; }
+h3 { margin: 0; font-size: 16px; }
+p { color: #526174; font-size: 14px; line-height: 1.5; }
+.section-header { margin-bottom: 20px; }
+.section-header p:last-child { margin: 7px 0 0; }
+.eyebrow { margin: 0 0 8px; color: #a63e16; font-size: 11px; font-weight: 700; letter-spacing: .1em; }
+.chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.chart { min-width: 0; }
+.chart-panel { overflow: hidden; border: 1px solid #e2e7ec; border-radius: 12px; }
+.status { display: inline-block; margin: 0; padding: 6px 10px; border-radius: 6px; background: #e8f4ec; color: #225d38; font-size: 13px; font-weight: 600; }
+.status.warning { background: #fff2e8; color: #9c3d18; }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 20px 0; }
+.metrics div { padding: 16px; border-radius: 10px; background: #f8f9fa; }
+.metrics dt { color: #526174; font-size: 13px; }
+.metrics dd { margin: 8px 0 0; color: #172539; font-size: 23px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.metrics dd span { color: #526174; font-size: 13px; font-weight: 500; }
+.empty-state { display: flex; align-items: center; gap: 16px; padding: 22px; border-radius: 12px; background: #f8f9fa; }
+.empty-state p { margin: 5px 0 0; }
+.empty-mark { color: #a63e16; font-size: 20px; }
+.table-heading { margin-top: 28px; }
+.table-heading p { margin: 5px 0 0; }
+details { margin-top: 16px; }
+summary { color: #9c3d18; cursor: pointer; font-size: 14px; font-weight: 600; }
+.table-wrap { max-height: 400px; margin-top: 12px; overflow: auto; border: 1px solid #e2e7ec; border-radius: 10px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { padding: 10px 12px; border-bottom: 1px solid #e2e7ec; text-align: right; white-space: nowrap; }
+th { position: sticky; top: 0; background: #f3f5f7; color: #334357; }
+tbody tr:nth-child(even) { background: #f8f9fa; }
+@media (max-width: 700px) {
+  .results { padding: 20px; }
+  .chart-grid { grid-template-columns: minmax(0, 1fr); }
+}
